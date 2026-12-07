@@ -124,7 +124,7 @@ class UpdateManagerCoordinator(DataUpdateCoordinator):
             min_ha_version = ""
             if not installable and update_type == UPDATE_TYPE_ADDON and entry and entry.unique_id:
                 supervisor_slug_early = entry.unique_id.removesuffix("_version_latest")
-                cached_addon_info = await fetch_supervisor_addon_info(session, supervisor_slug_early)
+                cached_addon_info = await fetch_supervisor_addon_info(self.hass, session, supervisor_slug_early)
                 min_ha_version = (cached_addon_info or {}).get("homeassistant") or ""
 
             # HACS entities sometimes have no release_url (HACS returns None when
@@ -144,7 +144,7 @@ class UpdateManagerCoordinator(DataUpdateCoordinator):
             addon_github_url = ""
             if update_type == UPDATE_TYPE_ADDON and entry and entry.unique_id:
                 supervisor_slug = entry.unique_id.removesuffix("_version_latest")
-                addon_info = cached_addon_info if cached_addon_info is not None else await fetch_supervisor_addon_info(session, supervisor_slug)
+                addon_info = cached_addon_info if cached_addon_info is not None else await fetch_supervisor_addon_info(self.hass, session, supervisor_slug)
                 sv_url = (addon_info or {}).get("url", "")
                 if sv_url and "github.com" in sv_url:
                     addon_github_url = sv_url

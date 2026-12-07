@@ -1,5 +1,9 @@
 # Changelog
 
+## [1.6.2] - 2026-12-07
+### Fixed
+- **"Deprecated use of the Supervisor API token" repair in Home Assistant.** Looking up an app's (add-on's) GitHub repository called the Supervisor REST API directly with `SUPERVISOR_TOKEN`, which Supervisor now flags and which stops working in Home Assistant 2027.6. The lookup now goes through Home Assistant's own Supervisor client. The old route is only used on Core versions too old to have that client.
+
 ## [1.6.1] - 2026-11-07
 ### Fixed
 - **Autopilot: the app / HACS pick list jumped back to the top** every time you ticked an item under "What to install" (All except… / Only selected). The list now keeps its scroll position.

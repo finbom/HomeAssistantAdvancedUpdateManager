@@ -1,6 +1,7 @@
 """GitHub API client — fetches release dates for update entities."""
 from __future__ import annotations
 
+import asyncio
 import base64
 import logging
 import os
@@ -268,14 +269,72 @@ async def fetch_release_date(
 
 
 async def fetch_supervisor_addon_info(
-    session: aiohttp.ClientSession, slug: str
+    hass, session: aiohttp.ClientSession, slug: str
 ) -> dict | None:
-    """Return addon metadata dict from the Supervisor REST API, or None.
+    """Return addon metadata dict from the Supervisor, or None.
+
+    Returns a dict with at least ``url``, ``repository`` and ``homeassistant``
+    (minimum Core version), the same keys the Supervisor REST API used.
+
+    Uses Home Assistant's own Supervisor client. Calling http://supervisor
+    with SUPERVISOR_TOKEN from inside Core is deprecated (Supervisor raises a
+    repair issue) and stops working in Home Assistant 2027.6. The token path
+    is kept only as a fallback for Core versions that predate the client.
 
     If the add-on's own url field doesn't point to GitHub (e.g. it's the
-    project website), we follow up with a store/repositories lookup to get
+    project website), we follow up with a store repository lookup to get
     the actual Git source URL of the add-on repository.
     """
+    try:
+        from homeassistant.components.hassio import get_supervisor_client
+    except ImportError:
+        get_supervisor_client = None
+
+    if get_supervisor_client is None:
+        return await _fetch_supervisor_addon_info_legacy(session, slug)
+
+    try:
+        # is_hassio moved to helpers in HA 2025.x and was removed from the
+        # hassio component in 2025.11; keep the old import for older Core.
+        try:
+            from homeassistant.helpers.hassio import is_hassio
+        except ImportError:
+            from homeassistant.components.hassio import is_hassio
+
+        if not is_hassio(hass):
+            return None
+        client = get_supervisor_client(hass)
+        info = await asyncio.wait_for(client.addons.addon_info(slug), timeout=10)
+        data = {
+            "url": getattr(info, "url", None) or "",
+            "repository": getattr(info, "repository", None) or "",
+            "homeassistant": getattr(info, "homeassistant", None) or "",
+        }
+
+        # If the add-on url is not a GitHub URL, try the store repository source.
+        if "github.com" not in data["url"]:
+            repo_id = data["repository"]
+            if repo_id and repo_id not in ("core", "local"):
+                try:
+                    repo = await asyncio.wait_for(
+                        client.store.repository_info(repo_id), timeout=10
+                    )
+                    source = getattr(repo, "source", None) or ""
+                    if source and "github.com" in source:
+                        data["url"] = source
+                except Exception as exc:
+                    _LOGGER.debug("Supervisor repo lookup failed for %s: %s", repo_id, exc)
+
+        return data
+    except Exception as exc:
+        _LOGGER.debug("Supervisor addon info failed for %s: %s", slug, exc)
+    return None
+
+
+async def _fetch_supervisor_addon_info_legacy(
+    session: aiohttp.ClientSession, slug: str
+) -> dict | None:
+    """Supervisor REST API with SUPERVISOR_TOKEN — only for Core without get_supervisor_client."""
     token = os.environ.get("SUPERVISOR_TOKEN")
     if not token:
         return None
@@ -290,7 +349,6 @@ async def fetch_supervisor_addon_info(
                 return None
             data = (await resp.json()).get("data") or {}
 
-        # If the add-on url is not a GitHub URL, try the store repository source.
         if "github.com" not in (data.get("url") or ""):
             repo_id = data.get("repository", "")
             if repo_id and repo_id not in ("core", "local"):
