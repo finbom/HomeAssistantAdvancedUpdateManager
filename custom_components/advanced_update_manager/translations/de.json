@@ -1,0 +1,50 @@
+{
+    "config": {
+        "step": {
+            "user": {
+                "title": "Advanced Update Manager",
+                "description": "Klicke auf „Absenden“, um den Update Manager zur Seitenleiste von Home Assistant hinzuzufügen."
+            }
+        },
+        "abort": {
+            "single_instance_allowed": "Bereits eingerichtet. Es ist nur eine Instanz zulässig."
+        }
+    },
+    "options": {
+        "step": {
+            "init": {
+                "title": "Optionen für Advanced Update Manager",
+                "data": {
+                    "show_in_sidebar": "In der Seitenleiste anzeigen",
+                    "default_backup_type": "Standardtyp für Sicherungen",
+                    "history_keep_days": "Aufbewahrungsdauer des Installationsverlaufs",
+                    "enable_feeling_lucky": "Modus „Feeling Lucky“ aktivieren (mehrere Updates in einem Durchgang zulassen)"
+                }
+            }
+        }
+    },
+    "issues": {
+        "feeling_lucky_code_red": {
+            "title": "„Feeling Lucky“ angehalten – Alarmstufe Rot",
+            "description": "Bei der Updatefolge im Modus „Feeling Lucky“ ist ein Problem aufgetreten. Der Vorgang wurde sofort angehalten, um weitere Probleme zu vermeiden.\n\n{error}\n\nÖffne den Update Manager. Dort siehst du, welche Installationen abgeschlossen wurden, welche noch liefen und welche noch nicht begonnen hatten. Nachdem du die Ursache geprüft hast, kannst du mit **Reset OPCON** (Schaltfläche oder `advanced_update_manager.reset_opcon`) die Sperre aufheben und neue Durchläufe zulassen."
+        }
+    },
+    "selector": {
+        "default_backup_type": {
+            "options": {
+                "full": "Vollständige Sicherung",
+                "addon_only": "Nur Add-ons"
+            }
+        },
+        "history_keep_days": {
+            "options": {
+                "30": "30 Tage",
+                "90": "90 Tage",
+                "180": "180 Tage",
+                "365": "1 Jahr",
+                "730": "2 Jahre",
+                "0": "Unbegrenzt"
+            }
+        }
+    }
+}
